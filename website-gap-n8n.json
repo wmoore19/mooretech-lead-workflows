@@ -1,0 +1,72 @@
+{
+  "name": "MooreTech | Review local business website gaps",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "e3e0eb42-391d-4d95-aeca-d99b0f0801c0",
+      "name": "Run sample",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        200,
+        260
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "26eb30a2-0ab9-456a-b461-f8055ceb286a",
+      "name": "Fictional listings",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        460,
+        260
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return [\n  {\n    \"json\": {\n      \"Business\": \"Moss Cafe\",\n      \"Website\": \"\"\n    }\n  },\n  {\n    \"json\": {\n      \"Business\": \"Juniper Bikes\",\n      \"Website\": \"instagram.com/juniper-example\"\n    }\n  },\n  {\n    \"json\": {\n      \"Business\": \"Bay Plumbing\",\n      \"Website\": \"yelp.com/biz/bay-example\"\n    }\n  },\n  {\n    \"json\": {\n      \"Business\": \"Elm Studio\",\n      \"Website\": \"elm.example\"\n    }\n  }\n];"
+      }
+    },
+    {
+      "id": "f90bce19-96df-4dd4-be17-0260cbd3b1f4",
+      "name": "Review website fields",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        260
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return $input.all().map((item,index)=>{\n const row=item.json;\n const value=String(row.Website??row.website??'').trim();\n const host=value.toLowerCase().replace(/^https?:\\/\\//,'').split(/[\\/?#]/)[0].replace(/:\\d+$/,'');\n let reason='Other domain';\n if(!('Website' in row || 'website' in row))reason='Missing column';\n else if(!value)reason='Blank website';\n else if(!/^[a-z0-9.-]+\\.[a-z]{2,}$/.test(host))reason='Check URL';\n else if(/(^|\\.)(instagram\\.com|facebook\\.com|linkedin\\.com|tiktok\\.com)$/.test(host))reason='Social profile';\n else if(/(^|\\.)(yelp\\.com|tripadvisor\\.com|booksy\\.com|opentable\\.com)$/.test(host))reason='Directory or booking';\n return {json:{Business:String(row.Business??row.name??row.title??''),Website:value,reason,review:reason!=='Other domain'},pairedItem:{item:index}};\n});"
+      }
+    }
+  ],
+  "connections": {
+    "Run sample": {
+      "main": [
+        [
+          {
+            "node": "Fictional listings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fictional listings": {
+      "main": [
+        [
+          {
+            "node": "Review website fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
